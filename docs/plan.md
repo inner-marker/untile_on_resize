@@ -113,14 +113,15 @@ and KWin's messages from around that time
 
 # Round 2: findings from the second review
 
-**Status: steps 5 and 6 approved and written; manual checks still to be run.**
+**Status: steps 5 and 6 written. The step 5 behaviour was tested and accepted; the
+other manual checks have no recorded result yet.**
 Checked against KWin 6.4, 6.7 and 6.8, and `kwin-x11` 6.4 and 6.7. The human's
 session is Wayland on Plasma 6.8.
 
 | Step | Change | Files | Commit | Time | Status |
 |---|---|---|---|---|---|
 | 4 | Try to reproduce the neighbour being resized | none | none | manual | Done: reproduced with a border drag |
-| 5 | Put the tile back after an early resize | `contents/code/main.js` | `fix: keep neighbours in place when a resize starts` | under 1 min (est. 2 min) | Second version written, manual check pending |
+| 5 | Put the tile back after an early resize | `contents/code/main.js` | `fix: keep neighbours in place when a resize starts` | under 1 min (est. 2 min) | Done: second version accepted by the human |
 | 6 | Copy the window size before untiling | `contents/code/main.js` | `fix: keep neighbours in place when a resize starts` | under 1 min (est. 1 min) | Done, manual check pending |
 | 7 | Support X11 sessions | `contents/code/main.js`, `README.md` | `feat: support Plasma X11 sessions` | est. 2 min | Not planned (decision #001) |
 
@@ -171,6 +172,10 @@ applied the shifted size, so KWin accepts the request to change it back.
 
 **Why copy after untiling:** emptying a tile can make KWin reset the split to 50%, and
 that reset must be kept.
+
+**Result:** tested with Konsole and Dolphin on Plasma 6.8 (Wayland). Dolphin's size
+reverts when the mouse button is released, even after holding the border for a second
+or two. The human accepts this.
 
 **Risks:** the neighbour stays shifted by a few pixels until the mouse is released. If
 an app is so slow that it has not responded by then, it can still keep the shifted size.
@@ -226,6 +231,6 @@ installed on the human's machine.
 |---|---|---|
 | 6 | Run the border flick from step 4 | The other window may shift a few pixels, but returns to its original size when the mouse is released |
 | 7 | Start a resize of a snapped window, then press Escape | The window returns to its tile and the other window is unchanged |
-| 8 | After check 1, snap the resized window back to the same side | It snaps normally. If so, remove the README's outdated note about this |
+| 8 | After check 1, snap the resized window back to the same side | It snaps normally. **Passed** with Konsole; the README's outdated note was removed |
 | 9 | Repeat check 1 with an X11 app running on Wayland | Same result as check 1 |
 | 10 | Snap Konsole left and Dolphin right, drag the shared border left, release, then snap Konsole left again | The two windows meet exactly, with no overlap or gap |
