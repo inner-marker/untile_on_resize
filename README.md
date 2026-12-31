@@ -3,6 +3,7 @@
 I hate tiling windows
 
 Allows resizing snapped windows by untiling them when they are resized in Plasma 6 kwin.
+Requires Plasma 6.4 or later.
 Has some strange behavior due to quirks of kwin quick tiling (see Notes).
 
 ![demo](demo.gif)
