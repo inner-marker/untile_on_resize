@@ -113,18 +113,19 @@ and KWin's messages from around that time
 
 # Round 2: findings from the second review
 
-**Status: draft, waiting for the human's approval.** No code has been changed.
+**Status: steps 5 and 6 approved and written; manual checks still to be run.**
 Checked against KWin 6.4, 6.7 and 6.8, and `kwin-x11` 6.4 and 6.7. The human's
 session is Wayland on Plasma 6.8.
 
 | Step | Change | Files | Commit | Time | Status |
 |---|---|---|---|---|---|
-| 4 | Try to reproduce the neighbour being resized | none | none | manual | Meta+right-drag: not reproduced. Border drag: to do |
-| 5 | Put the tile back after an early resize | `contents/code/main.js` | `fix: keep neighbours in place when a resize starts` | est. 2 min | Only if step 4 reproduces it |
-| 6 | Copy the window size before untiling | `contents/code/main.js` | `fix: copy the snapped geometry before untiling` | est. 1 min | Not started |
-| 7 | Support X11 sessions | `contents/code/main.js`, `README.md` | `feat: support Plasma X11 sessions` | est. 2 min | Blocked by the open question |
+| 4 | Try to reproduce the neighbour being resized | none | none | manual | Done: reproduced with a border drag |
+| 5 | Put the tile back after an early resize | `contents/code/main.js` | `fix: keep neighbours in place when a resize starts` | under 1 min (est. 2 min) | Done, manual check pending |
+| 6 | Copy the window size before untiling | `contents/code/main.js` | `fix: keep neighbours in place when a resize starts` | under 1 min (est. 1 min) | Done, manual check pending |
+| 7 | Support X11 sessions | `contents/code/main.js`, `README.md` | `feat: support Plasma X11 sessions` | est. 2 min | Not planned (decision #001) |
 
-Total: est. 5 min of agent work, not counting the manual checks.
+Total: about 1 min of agent work for steps 5 and 6 (est. 3 min), which share a commit.
+Step 7 is not planned.
 
 ## Step 4: reproduce the problem first
 
@@ -135,18 +136,21 @@ resizing the old tile, and so its neighbours, until the app responds.
 changed size. That fits: KWin starts that resize on the button press, so an app has
 usually responded before the pointer has moved far.
 
-**Still to test:** dragging a border that KWin draws. There, KWin starts the resize
-and applies the first movement in the same function call, so no app can respond in
-between. The jump may be only a few pixels.
+**Border drag: reproduced.** With Konsole and Dolphin on Plasma 6.8 (Wayland), quickly
+dragging the shared border grew or shrank the other window by a few pixels, and then
+it stopped. The human finds this acceptable, so step 5
+was optional; the human chose to try it.
+
+**Why it happens there:** when a border is drawn by KWin, it starts the resize and
+applies the first movement in the same function call, so no app can respond in between.
+
+To reproduce it:
 
 1. Open two KDE apps, such as Dolphin and Konsole. Apps that draw their own title
    bar, such as most GNOME apps, take a different path.
 2. Snap one left and one right.
 3. Grab the shared edge and flick it quickly. Watch the *other* window closely.
 4. Repeat about ten times, snapping both windows again each time.
-
-**Expected if the problem is real:** the other window shifts slightly and stays
-there. **If it never moves,** skip step 5 and record the result here.
 
 ## Step 5: put the tile back after an early resize
 
@@ -190,6 +194,10 @@ function untile(client, tile) {
 rather than preventing it. No signal arrives before the resize starts, so I know of
 no way for a script to prevent it.
 
+**To revert:** in the resize handler, change `untile(client, tile)` back to
+`tile.unmanage(client)` and reinstall. Reverting the commit works too, but also undoes
+step 6.
+
 ## Step 6: copy the window size before untiling
 
 **Problem:** `const geometry = client.frameGeometry` may be a live link rather than a
@@ -230,12 +238,6 @@ function sharesLayout(tile, client) {
 **Risks:** this changes the search that already works on Wayland, so checks 1-5 must
 be run again. X11 support also needs testing in an X11 session, and `kwin-x11` is not
 installed on the human's machine.
-
-## Open question
-
-- **Step 7:** support X11, or state "Plasma 6.4 or later, on Wayland" (recommended
-  unless someone can test X11)? Either way, decision #001 and the README need the
-  clarification.
 
 ## Extra manual checks
 
