@@ -1,18 +1,19 @@
 # Plan: fix the three review findings
 
 Covers the three problems found when reviewing `contents/code/main.js` against
-KWin's 6.0-6.7 source. **Status: draft, waiting for the human's approval.** No
-code has been changed.
+KWin's 6.0-6.7 source. **Status: approved 2026-12-30; code written, manual checks
+still to be run.** Settled decisions are in [decisions.md](decisions.md).
 
 ## Steps
 
 | Step | Change | Files | Commit | Time | Status |
 |---|---|---|---|---|---|
-| 1 | Ignore moves | `contents/code/main.js` | `fix: only untile windows on resize, not on move` | est. 1 min | Not started |
-| 2 | State the minimum Plasma version | `README.md` | `docs: state that Plasma 6.4 or later is required` | est. 1 min | Blocked by the open question |
-| 3 | Check the whole tile layout | `contents/code/main.js` | `fix: check nested tiles for other windows` | est. 2 min | Not started |
+| 1 | Ignore moves | `contents/code/main.js` | `fix: untile only on resize and check nested tiles` | under 1 min (est. 1 min) | Done, manual check pending |
+| 2 | State the minimum Plasma version | `README.md` | `docs: state that Plasma 6.4 or later is required` | under 1 min (est. 1 min) | Done |
+| 3 | Check the whole tile layout | `contents/code/main.js` | `fix: untile only on resize and check nested tiles` | under 1 min (est. 2 min) | Done, manual check pending |
 
-Total: est. 4 min of agent work, not counting the manual checks below.
+Total: about 1 min of agent work (est. 4 min), not counting the manual checks below.
+Steps 1 and 3 edit the same lines, so they are committed together.
 
 ## Step 1: ignore moves
 
@@ -40,9 +41,9 @@ client.interactiveMoveResizeStarted.connect(() => {
 **Problem:** the README says "Plasma 6", but `tile.unmanage()` first appears in
 6.4. On 6.0-6.3 the call would throw an error and the window would stay tiled.
 
-**Change (recommended):** say "Plasma 6.4 or later" in the README's introduction.
+**Change:** say "Plasma 6.4 or later" in the README's introduction.
 
-**Alternative:** support 6.0-6.3 as well. Falling back to `client.tile = null` is
+**Rejected alternative:** support 6.0-6.3 as well. Falling back to `client.tile = null` is
 probably not enough: a comment in the script's previous version says that quick
 tiles could not be reached through `parent.tiles`, so the old search over
 `workspace.stackingOrder` would have to come back too. That means two code paths,
@@ -86,10 +87,6 @@ children of one root.
 **Trade-off:** in a custom layout, a window is untiled if *any* other window is in
 the layout, even one the resize would not have affected. Finding only the affected
 tiles would mean copying KWin's neighbour search, which is not worth it here.
-
-## Open question
-
-- **Step 2:** require Plasma 6.4 or later (recommended), or also support 6.0-6.3?
 
 ## Manual checks
 
