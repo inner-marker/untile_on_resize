@@ -21,6 +21,29 @@ function hasOtherWindow(tile, client) {
 		|| tile.tiles.some(child => hasOtherWindow(child, client));
 }
 
+// a plain copy: a rectangle read from kwin may change along with the window
+function copyRect({ x, y, width, height }) {
+	return { x, y, width, height };
+}
+
+// remove client from tile, and undo any change to its neighbours after the resize.
+//
+// on wayland, kwin keeps resizing the old tile (and so its neighbours) until the
+// app responds, which can move them by a few pixels. scripts can't prevent that, so
+// put the tile back when the resize ends. doing it sooner fails: if a neighbour has
+// not yet applied the unwanted size, kwin ignores the request to change it back.
+// to turn this off, call tile.unmanage(client) instead of this function
+function untile(client, tile) {
+	tile.unmanage(client);
+	// copy after unmanage, which can reset the split when the tile is emptied
+	const tileGeometry = copyRect(tile.relativeGeometry);
+	const onFinished = () => {
+		client.interactiveMoveResizeFinished.disconnect(onFinished);
+		tile.relativeGeometry = tileGeometry;
+	};
+	client.interactiveMoveResizeFinished.connect(onFinished);
+}
+
 function windowAdded(client) {
 	// interactiveMoveResizedFinished doesn't pass client for some reason
 	//
@@ -40,8 +63,8 @@ function windowAdded(client) {
 		// and untile if so
 		if (tile?.parent && hasOtherWindow(rootTile(tile), client)) {
 			// unmanage restores the pre-snap size, restore snapped size instead
-			const geometry = client.frameGeometry;
-			tile.unmanage(client);
+			const geometry = copyRect(client.frameGeometry);
+			untile(client, tile);
 			client.frameGeometry = geometry;
 		}
 	});
