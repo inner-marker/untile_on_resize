@@ -26,30 +26,22 @@ function copyRect({ x, y, width, height }) {
 	return { x, y, width, height };
 }
 
-// remove client from tile, without the resize that is starting moving neighbours.
+// remove client from tile, and undo any change to its neighbours after the resize.
 //
 // on wayland, kwin keeps resizing the old tile (and so its neighbours) until the
-// app responds. scripts get no signal before that, so put the tile back once the
-// window has left it. neighbours may still twitch by a few pixels.
+// app responds, which can move them by a few pixels. scripts can't prevent that, so
+// put the tile back when the resize ends. doing it sooner fails: if a neighbour has
+// not yet applied the unwanted size, kwin ignores the request to change it back.
 // to turn this off, call tile.unmanage(client) instead of this function
 function untile(client, tile) {
-	let left = false;
-	let tileGeometry = null;
-	const onTileChanged = () => {
-		client.tileChanged.disconnect(onTileChanged);
-		left = true;
-		if (tileGeometry) {
-			tile.relativeGeometry = tileGeometry;
-		}
-	};
-	// connect first: x11 apps leave the tile during unmanage, and a handler
-	// connected after that would wrongly run on the next snap
-	client.tileChanged.connect(onTileChanged);
 	tile.unmanage(client);
-	if (!left) {
-		// copy after unmanage, which can reset the split when the tile is emptied
-		tileGeometry = copyRect(tile.relativeGeometry);
-	}
+	// copy after unmanage, which can reset the split when the tile is emptied
+	const tileGeometry = copyRect(tile.relativeGeometry);
+	const onFinished = () => {
+		client.interactiveMoveResizeFinished.disconnect(onFinished);
+		tile.relativeGeometry = tileGeometry;
+	};
+	client.interactiveMoveResizeFinished.connect(onFinished);
 }
 
 function windowAdded(client) {
